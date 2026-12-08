@@ -7,6 +7,8 @@ on:
   push:
     branches:
       - "**"
+    tags:
+      - "fcrepo-camel-toolbox-*"
   pull_request:
     branches: [ main ]
 
@@ -39,7 +41,9 @@ jobs:
         token: ${{ secrets.CODECOV_TOKEN }}
 
   deploy:
-    if: github.ref == 'refs/heads/main'
+    # main: snapshot artifacts and snapshot Docker image.
+    # Release tags: Docker image only; release:perform publishes the Maven artifacts.
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/fcrepo-camel-toolbox-')
     needs: [build]
     runs-on: ubuntu-latest
     steps:
@@ -58,6 +62,7 @@ jobs:
           gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
           gpg-passphrase: GPG_PASSPHRASE
       - name: Publish package
+        if: github.ref == 'refs/heads/main'
         run: mvn -U -B -DskipTests=true deploy
         env:
           MAVEN_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
@@ -72,7 +77,12 @@ jobs:
           FCREPO_CAMEL_TOOLBOX_VERSION=$(mvn org.apache.maven.plugins:maven-help-plugin:3.2.0:evaluate -Dexpression=project.version -q -DforceStdout)
           echo "authenticating with dockerhub"
           docker login -u "$DOCKER_USERNAME" -p "$DOCKER_PASSWORD"
-          echo "Building and pushing tags 'fcrepo/fcrepo-camel-toolbox' and 'fcrepo/fcrepo-camel-toolbox:${FCREPO_CAMEL_TOOLBOX_VERSION}' ..."
+          IMAGE_TAGS="--tag=fcrepo/fcrepo-camel-toolbox:${FCREPO_CAMEL_TOOLBOX_VERSION}"
+          # Only a release tag with an unqualified version (e.g. 7.0.0, not 7.1.0-RC) moves 'latest'
+          if [[ "$GITHUB_REF" == refs/tags/* && "$FCREPO_CAMEL_TOOLBOX_VERSION" != *-* ]]; then
+            IMAGE_TAGS="${IMAGE_TAGS} --tag=fcrepo/fcrepo-camel-toolbox:latest"
+          fi
+          echo "Building and pushing: ${IMAGE_TAGS}"
           docker buildx create --use
-          docker buildx build --platform=${DOCKER_PLATFORMS} --push --tag="fcrepo/fcrepo-camel-toolbox" --tag="fcrepo/fcrepo-camel-toolbox:${FCREPO_CAMEL_TOOLBOX_VERSION}" .
+          docker buildx build --platform=${DOCKER_PLATFORMS} --push ${IMAGE_TAGS} .
           echo "Build and push complete"
