@@ -9,6 +9,9 @@
 
   <artifactId>fcrepo-camel-common</artifactId>
   <packaging>jar</packaging>
+  <name>Fedora Camel Toolbox Common</name>
+  <description>Shared Spring configuration and utilities for the toolbox services</description>
+
   <dependencies>
     <dependency>
       <groupId>org.springframework</groupId>

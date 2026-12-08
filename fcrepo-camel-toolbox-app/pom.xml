@@ -8,7 +8,8 @@
   <modelVersion>4.0.0</modelVersion>
 
   <artifactId>fcrepo-camel-toolbox-app</artifactId>
-
+  <name>Fedora Camel Toolbox Application</name>
+  <description>Standalone application that runs the Fedora Camel Toolbox services</description>
 
   <dependencies>
     <dependency>
