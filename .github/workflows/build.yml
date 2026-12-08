@@ -41,7 +41,8 @@ jobs:
         token: ${{ secrets.CODECOV_TOKEN }}
 
   deploy:
-    # main: snapshot artifacts and snapshot Docker image.
+    # main at a -SNAPSHOT version: snapshot artifacts and snapshot Docker image.
+    # main at a release version (the release:prepare commit): nothing; the tag run builds the image.
     # Release tags: Docker image only; release:perform publishes the Maven artifacts.
     if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/fcrepo-camel-toolbox-')
     needs: [build]
@@ -61,20 +62,32 @@ jobs:
           server-password: MAVEN_PASSWORD
           gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
           gpg-passphrase: GPG_PASSPHRASE
+      - name: Read project version
+        id: version
+        run: |
+          VERSION=$(mvn org.apache.maven.plugins:maven-help-plugin:3.2.0:evaluate -Dexpression=project.version -q -DforceStdout)
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          if [[ "$VERSION" == *-SNAPSHOT ]]; then
+            echo "snapshot=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "snapshot=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "Project version: ${VERSION}"
       - name: Publish package
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && steps.version.outputs.snapshot == 'true'
         run: mvn -U -B -DskipTests=true deploy
         env:
           MAVEN_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
           MAVEN_PASSWORD: ${{ secrets.CENTRAL_TOKEN }}
           GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
       - name: Deploy Docker image
+        if: startsWith(github.ref, 'refs/tags/') || steps.version.outputs.snapshot == 'true'
         env:
           DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
           DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
           DOCKER_PLATFORMS: linux/arm64,linux/amd64
+          FCREPO_CAMEL_TOOLBOX_VERSION: ${{ steps.version.outputs.version }}
         run: |
-          FCREPO_CAMEL_TOOLBOX_VERSION=$(mvn org.apache.maven.plugins:maven-help-plugin:3.2.0:evaluate -Dexpression=project.version -q -DforceStdout)
           echo "authenticating with dockerhub"
           docker login -u "$DOCKER_USERNAME" -p "$DOCKER_PASSWORD"
           IMAGE_TAGS="--tag=fcrepo/fcrepo-camel-toolbox:${FCREPO_CAMEL_TOOLBOX_VERSION}"
