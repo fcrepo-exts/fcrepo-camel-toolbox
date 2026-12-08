@@ -4,15 +4,17 @@ A collection of ready-to-use messaging applications for use
 with [Fedora](http://fcrepo.org). These applications use
 [Apache Camel](https://camel.apache.org).
 
-[![Maven Central](https://maven-badges.herokuapp.com/maven-central/org.fcrepo.camel/toolbox-features/badge.svg)](https://maven-badges.herokuapp.com/maven-central/org.fcrepo.camel/toolbox-features/)
+[![Maven Central](https://img.shields.io/maven-central/v/org.fcrepo.camel/fcrepo-camel-toolbox-app)](https://central.sonatype.com/artifact/org.fcrepo.camel/fcrepo-camel-toolbox-app)
 
 Additional background information is available on the Fedora Wiki on the
-[Integration Services page](https://wiki.duraspace.org/display/FEDORA4x/Integration+Services).
+[Integration Services page](https://wiki.lyrasis.org/display/FEDORA4x/Integration+Services).
 
 ## Prerequisites
-* Java 11
+* Java 21
 * Solr
-* Fedora 6
+* Fedora 7
+
+Version 7.x of the toolbox requires Java 21. Use the 6.x releases for Java 11.
 
 ## Building
 
@@ -258,7 +260,7 @@ audit-related events in an external triplestore. Both
 and [Open RDF Sesame](http://rdf4j.org/) are supported.
 
 More information about the
-[audit service](https://wiki.duraspace.org/display/FF/Design+-+Audit+Service)
+[audit service](https://wiki.lyrasis.org/display/FF/Design+-+Audit+Service)
 is available on the Fedora wiki.
 
 #### Properties
